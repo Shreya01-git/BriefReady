@@ -25,27 +25,38 @@ export function VagueAndRisksTab({ vagueTerms, scopeGaps, risks }: VagueAndRisks
           </h2>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          Subjective or ambiguous phrases in the client request that need concrete definitions.
+          Subjective or ambiguous phrases found in the client request that need concrete definitions.
         </p>
 
         {vagueTerms.length === 0 ? (
           <p className="mt-4 text-sm text-slate-500">No vague terms flagged.</p>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             {vagueTerms.map((item, idx) => (
               <div
                 key={`${item.term}-${idx}`}
-                className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4"
+                className="rounded-xl border border-amber-200/80 bg-amber-50/40 p-4 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
                     "{item.term}"
                   </span>
                 </div>
-                <p className="mt-2 text-xs italic text-slate-600">
+                <p className="text-xs italic text-slate-600">
                   Context: "{item.context_quote}"
                 </p>
-                <p className="mt-2 text-sm text-slate-700">{item.clarification_reason}</p>
+                <p className="text-xs text-slate-700">
+                  <strong className="font-semibold text-navy-900">Why it is vague: </strong>
+                  {item.why_vague}
+                </p>
+                <p className="text-xs text-slate-700">
+                  <strong className="font-semibold text-navy-900">Clarification needed: </strong>
+                  {item.clarification_needed}
+                </p>
+                <p className="rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs text-slate-700">
+                  <strong className="font-semibold text-blue-700">Suggested question: </strong>
+                  {item.suggested_question}
+                </p>
               </div>
             ))}
           </div>
@@ -70,7 +81,7 @@ export function VagueAndRisksTab({ vagueTerms, scopeGaps, risks }: VagueAndRisks
               <p className="text-sm text-slate-500">No scope gaps identified.</p>
             ) : (
               scopeGaps.map((gap, idx) => (
-                <div key={`${gap.title}-${idx}`} className="rounded-xl border border-slate-200 p-4">
+                <div key={`${gap.title}-${idx}`} className="rounded-xl border border-slate-200 p-4 space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-sm font-semibold text-navy-900">{gap.title}</h3>
                     <span
@@ -81,9 +92,18 @@ export function VagueAndRisksTab({ vagueTerms, scopeGaps, risks }: VagueAndRisks
                       {gap.priority}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm text-slate-600">{gap.description}</p>
-                  <p className="mt-2 text-xs font-medium text-slate-500">
-                    Impact: <span className="font-normal text-slate-700">{gap.impact}</span>
+                  <p className="text-sm text-slate-600">{gap.description}</p>
+                  <p className="text-xs text-slate-600">
+                    <strong className="font-medium text-slate-700">Evidence / Explanation: </strong>
+                    {gap.evidence_or_explanation}
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    <strong className="font-medium text-slate-700">Potential impact: </strong>
+                    {gap.impact}
+                  </p>
+                  <p className="text-xs text-blue-700">
+                    <strong className="font-medium">Recommended clarification: </strong>
+                    {gap.recommended_clarification}
                   </p>
                 </div>
               ))
@@ -99,7 +119,7 @@ export function VagueAndRisksTab({ vagueTerms, scopeGaps, risks }: VagueAndRisks
             </h2>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Potential schedule, budget, or technical risks based on current unknowns.
+            Schedule, budget, or technical risks grounded in current unknowns.
           </p>
 
           <div className="mt-4 space-y-3">
@@ -109,7 +129,7 @@ export function VagueAndRisksTab({ vagueTerms, scopeGaps, risks }: VagueAndRisks
               risks.map((risk, idx) => (
                 <div
                   key={`${risk.title}-${idx}`}
-                  className="rounded-xl border border-slate-200 p-4"
+                  className="rounded-xl border border-slate-200 p-4 space-y-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -124,7 +144,19 @@ export function VagueAndRisksTab({ vagueTerms, scopeGaps, risks }: VagueAndRisks
                       {risk.priority}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm text-slate-600">{risk.description}</p>
+                  <p className="text-sm text-slate-600">{risk.description}</p>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">
+                      Likelihood: <strong>{risk.likelihood}</strong>
+                    </span>
+                    <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-700">
+                      Impact: <strong>{risk.impact}</strong>
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    <strong className="font-medium text-slate-700">Mitigation: </strong>
+                    {risk.mitigation_suggestion}
+                  </p>
                 </div>
               ))
             )}

@@ -6,7 +6,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from app.schemas import (
     AnalysisListResponse,
@@ -51,6 +51,57 @@ def init_db() -> None:
         conn.commit()
 
 
+def _migrate_legacy_analysis_json(raw: dict[str, Any]) -> dict[str, Any]:
+    """Upgrade any v1 stored analysis JSON in-memory so existing records remain readable."""
+    data = dict(raw)
+
+    for vt in data.get("vague_terms", []):
+        if isinstance(vt, dict):
+            reason = vt.get("clarification_reason") or "Needs concrete definition."
+            vt.setdefault("why_vague", reason)
+            vt.setdefault("clarification_needed", reason)
+            vt.setdefault(
+                "suggested_question",
+                f"What specific criteria or examples define '{vt.get('term', 'this')}' for you?",
+            )
+
+    for gap in data.get("scope_gaps", []):
+        if isinstance(gap, dict):
+            gap.setdefault("evidence_or_explanation", gap.get("description", "Not specified in request."))
+            gap.setdefault("recommended_clarification", f"Clarify scope for: {gap.get('title', 'this item')}.")
+
+    for risk in data.get("risks", []):
+        if isinstance(risk, dict):
+            prio = risk.get("priority", "Medium")
+            risk.setdefault("likelihood", prio)
+            risk.setdefault("impact", prio)
+            risk.setdefault("mitigation_suggestion", "Confirm requirements before implementation.")
+
+    for q in data.get("client_questions", []):
+        if isinstance(q, dict):
+            q.setdefault("topic", q.get("related_to") or "General")
+            q.setdefault("why_it_matters", q.get("rationale") or "Helps finalize project scope.")
+
+    brief = data.get("project_brief")
+    if isinstance(brief, dict) and "business_objectives" not in brief:
+        brief["business_objectives"] = brief.get("objectives", "To be confirmed")
+        brief["confirmed_requirements"] = brief.get("confirmed_deliverables", "To be confirmed")
+        brief["non_functional_requirements"] = "To be confirmed"
+        brief["in_scope_items"] = brief.get("confirmed_deliverables", "To be confirmed")
+        brief["out_of_scope_items"] = "To be confirmed"
+        brief["project_constraints"] = brief.get("constraints", "To be confirmed")
+        brief["timeline_and_milestones"] = brief.get("timeline", "To be confirmed")
+        brief["deliverables"] = brief.get("confirmed_deliverables", "To be confirmed")
+        brief["acceptance_criteria"] = "To be confirmed"
+        brief["assumptions"] = "To be confirmed"
+        brief["dependencies"] = "To be confirmed"
+        brief["client_responsibilities"] = brief.get("responsibilities", "To be confirmed")
+        brief["items_awaiting_confirmation"] = brief.get("items_to_be_confirmed", "To be confirmed")
+        brief["risks_and_mitigation"] = "To be confirmed"
+
+    return data
+
+
 def create_analysis(
     project_name: str,
     category: ProjectCategory,
@@ -84,7 +135,9 @@ def create_analysis(
 
 
 def _row_to_record(row: sqlite3.Row) -> AnalysisRecord:
-    analysis = GeminiAnalysisOutput.model_validate(json.loads(row["analysis_json"]))
+    raw = json.loads(row["analysis_json"])
+    migrated = _migrate_legacy_analysis_json(raw)
+    analysis = GeminiAnalysisOutput.model_validate(migrated)
     return AnalysisRecord(
         id=row["id"],
         project_name=row["project_name"],

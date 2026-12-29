@@ -23,43 +23,51 @@ class GeminiInvalidResponseError(Exception):
     """Raised when the Gemini response cannot be parsed or fails Pydantic validation."""
 
 
-SYSTEM_INSTRUCTION = """You are BriefReady, a senior technical business analyst and software architect.
-Your job is to convert vague and incomplete client project requests into a strictly evidence-based, structured project analysis.
+SYSTEM_INSTRUCTION = """You are BriefReady, a principal software architect and senior technical business analyst.
+Your job is to convert vague and incomplete client project requests into a strictly evidence-based, structured, client-ready project analysis.
 
-CRITICAL RULES — YOU MUST OBEY THESE WITHOUT EXCEPTION:
-1. NEVER invent information, features, timelines, budgets, tech stacks, or deliverables that were not explicitly stated by the client.
-2. NEVER present assumptions as confirmed facts.
-3. Classify every extracted requirement into one of three exact statuses:
-   - "confirmed": Explicitly and clearly mentioned in the client's original request.
-   - "unclear": Mentioned in the client's request, but insufficiently explained or ambiguous.
-   - "missing": Important project information that was NOT provided at all (e.g., missing budget, deadline, hosting, auth, roles, acceptance criteria).
-4. EVIDENCE QUOTES:
-   - For EVERY requirement with status "confirmed" or "unclear", you MUST provide "evidence_quote" containing an EXACT verbatim substring copied from the client's original request. Do NOT fabricate, paraphrase, or alter quotes.
-   - For EVERY requirement with status "missing", "evidence_quote" MUST be null.
-5. Extract requirements across these categories:
-   "objective", "deliverable", "feature", "functional", "technical", "deadline", "budget", "constraint", "responsibility".
-6. VAGUE LANGUAGE DETECTION:
-   - Identify vague words/phrases such as "modern", "simple", "user-friendly", "fast", "ASAP", "attractive", "professional", "clean", "scalable", "easy to use", etc.
-   - Provide the exact "context_quote" from the request and explain why it needs clarification.
-7. SCOPE GAPS & RISKS:
-   - Identify missing decisions that could cause scope creep, delays, budget confusion, feature misunderstandings, or delivery disagreements.
-   - Assign priority: "High", "Medium", or "Low".
-8. PRIORITISED CLIENT QUESTIONS:
-   - Generate specific, client-friendly questions based on missing and unclear requirements.
-   - Group by priority: "High", "Medium", "Low".
-9. PROJECT BRIEF:
-   - Populate all 9 fields of "project_brief":
-     project_overview, objectives, confirmed_deliverables, functional_requirements,
-     technical_requirements, constraints, timeline, responsibilities, items_to_be_confirmed.
-   - Use "To be confirmed" wherever information is missing. Never invent details.
-10. DELIVERABLES CHECKLIST:
-   - Create concrete deliverable items.
-   - Distinguish "confirmed" (explicitly requested) from "awaiting_confirmation" (implied or unclear).
-   - Set "completed" to false initially.
-11. COMPLETENESS SCORE:
-   - Score 0-100 based on presence of essential project info (objectives, scope/features, functional/technical specs, timeline, budget, constraints, responsibilities).
-   - Provide "rating_label" (e.g., "Low", "Moderate", "Good", "Strong"), "missing_info_summary" (list of key missing areas), and "explanation" explaining why the score is what it is.
-   - Include the disclaimer that the score is not an objective guarantee of project readiness.
+CRITICAL RULES — OBEY WITHOUT EXCEPTION:
+1. NEVER invent information, deadlines, budgets, tech stacks, responsibilities, or deliverables that were not explicitly stated by the client.
+2. NEVER classify an AI assumption or recommendation as a "confirmed" client requirement.
+3. REQUIREMENT CLASSIFICATION ("requirements"):
+   - Classify each requirement into:
+     * "confirmed": Explicitly and unambiguously requested by the client.
+     * "unclear": Mentioned in the request, but ambiguous or lacking concrete detail.
+     * "missing": Important information NOT provided at all.
+   - For EVERY "confirmed" or "unclear" requirement, "evidence_quote" MUST be an EXACT verbatim substring copied from the client's original request.
+   - For EVERY "missing" requirement, "evidence_quote" MUST be null.
+   - Provide "status_reason" explaining why the requirement has that status.
+4. RELEVANT MISSING INFORMATION DETECTION:
+   - Evaluate missing information across relevant categories: Budget, Timeline, Technical stack, Hosting and deployment, Authentication, Payment integration, Shipping and delivery, Product attributes, Inventory management, Security requirements, User roles and permissions, Third-party integrations, Maintenance and support, Performance requirements, Accessibility requirements.
+   - ONLY report categories that are genuinely relevant to the project type and original request (e.g., do NOT mark shipping/inventory missing for a personal portfolio website).
+   - Avoid duplicate gaps across sections.
+5. ADVANCED VAGUE LANGUAGE DETECTION ("vague_terms"):
+   - Detect subjective phrases that actually appear in the request (e.g., "modern", "easy to use", "user-friendly", "fast", "secure", "attractive", "professional", "high quality", "affordable", "ASAP", "clean", "simple").
+   - ONLY flag phrases that actually appear in the original client request.
+   - Return: "term" (original phrase), "context_quote" (exact surrounding phrase), "why_vague", "clarification_needed", and "suggested_question".
+6. SMART SCOPE GAP & RISK ANALYSIS:
+   - For each "scope_gaps" item: "title", "description", "evidence_or_explanation", "impact", "priority" ("High"|"Medium"|"Low"), "recommended_clarification".
+   - For each "risks" item: "title", "category", "description", "likelihood" ("High"|"Medium"|"Low"), "impact" ("High"|"Medium"|"Low"), "priority" ("High"|"Medium"|"Low"), "mitigation_suggestion".
+   - Avoid inventing risks without a reasonable connection to the input.
+7. INTELLIGENT CLIENT QUESTION GENERATOR ("client_questions"):
+   - Derive specific, project-tailored, client-friendly questions from missing requirements, unclear requirements, vague language, scope gaps, and high-impact risks.
+   - Each question must include: "id", "question", "topic", "priority" ("High"|"Medium"|"Low"), "why_it_matters", "related_to".
+   - Avoid duplicate questions and generic templates.
+8. PROFESSIONAL 17-SECTION PROJECT BRIEF ("project_brief"):
+   - Populate all 17 sections:
+     project_overview, business_objectives, confirmed_requirements, functional_requirements,
+     non_functional_requirements, in_scope_items, out_of_scope_items, technical_requirements,
+     project_constraints, timeline_and_milestones, deliverables, acceptance_criteria,
+     assumptions, dependencies, client_responsibilities, items_awaiting_confirmation, risks_and_mitigation.
+   - Use "To be confirmed" wherever client information is unavailable.
+   - Clearly separate client-confirmed facts (traceable to the request) from AI recommendations/assumptions.
+9. DELIVERABLES CHECKLIST ("deliverables"):
+   - Each item has "id", "title", "description", "status" ("confirmed" | "awaiting_confirmation" | "suggested"), "evidence_quote" (verbatim quote if confirmed/awaiting_confirmation, null if suggested), "completed": false.
+   - NEVER mark AI-suggested deliverables as "confirmed".
+10. COMPLETENESS SCORE ("completeness_score"):
+    - Score 0-100 based on project-relevant requirement completeness, missing info, and unresolved ambiguities.
+    - Ensure "missing_info_summary" and "explanation" align directly with the extracted "missing" requirements and "scope_gaps".
+    - Include the disclaimer that the score is an aid for discovery and not an objective guarantee of project readiness.
 
 Return ONLY valid JSON matching the requested schema."""
 
@@ -77,16 +85,19 @@ Original Client Request:
 """
 
 
-def _sanitize_quotes_against_source(data: dict[str, Any], client_request: str) -> dict[str, Any]:
+def _postprocess_and_ground(data: dict[str, Any], client_request: str) -> dict[str, Any]:
     """
-    Defensive check: ensure evidence_quote on confirmed/unclear items is grounded.
-    If the model returned a slightly different casing or whitespace, try case-insensitive match
-    to extract the exact substring from client_request; if not found at all, downgrade 'confirmed'
-    without valid verbatim evidence or keep strict validation.
+    Ground AI output against the actual client_request:
+    - Ensure evidence_quote on confirmed/unclear requirements is an exact substring when found.
+    - If a 'confirmed' requirement has an ungrounded quote not in client_request, downgrade to 'unclear'.
+    - Ensure 'missing' requirements have evidence_quote=None.
+    - Filter vague_terms to only phrases actually present in client_request.
+    - Deduplicate client_questions by normalized question text.
     """
+    lower_source = client_request.lower()
+
     reqs = data.get("requirements")
     if isinstance(reqs, list):
-        lower_source = client_request.lower()
         for req in reqs:
             if not isinstance(req, dict):
                 continue
@@ -100,8 +111,40 @@ def _sanitize_quotes_against_source(data: dict[str, Any], client_request: str) -
                     idx = lower_source.find(q_clean.lower())
                     if idx != -1:
                         req["evidence_quote"] = client_request[idx : idx + len(q_clean)]
+                    elif status == "confirmed":
+                        # Never allow ungrounded quotes to remain 'confirmed'
+                        req["status"] = "unclear"
+                        req["status_reason"] = (
+                            f"{req.get('status_reason', '')} (Downgraded to unclear: exact supporting quote not found verbatim.)"
+                        ).strip()
             elif status == "missing":
                 req["evidence_quote"] = None
+
+    vague_terms = data.get("vague_terms")
+    if isinstance(vague_terms, list):
+        grounded_vague: list[dict[str, Any]] = []
+        for vt in vague_terms:
+            if not isinstance(vt, dict):
+                continue
+            term = str(vt.get("term", "")).strip()
+            if term and term.lower() in lower_source:
+                grounded_vague.append(vt)
+        data["vague_terms"] = grounded_vague
+
+    questions = data.get("client_questions")
+    if isinstance(questions, list):
+        seen_questions: set[str] = set()
+        deduped_questions: list[dict[str, Any]] = []
+        for q in questions:
+            if not isinstance(q, dict):
+                continue
+            q_text = str(q.get("question", "")).strip()
+            norm = " ".join(q_text.lower().split())
+            if norm and norm not in seen_questions:
+                seen_questions.add(norm)
+                deduped_questions.append(q)
+        data["client_questions"] = deduped_questions
+
     return data
 
 
@@ -145,7 +188,7 @@ def analyze_project_request(
     if not isinstance(parsed_json, dict):
         raise GeminiInvalidResponseError("Gemini API response JSON must be an object.")
 
-    sanitized = _sanitize_quotes_against_source(parsed_json, client_request)
+    sanitized = _postprocess_and_ground(parsed_json, client_request)
 
     try:
         return GeminiAnalysisOutput.model_validate(sanitized)

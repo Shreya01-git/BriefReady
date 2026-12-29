@@ -57,9 +57,11 @@ export function ProjectBriefTab({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
-          <h2 className="text-base font-semibold text-navy-900">Structured Project Brief</h2>
+          <h2 className="text-base font-semibold text-navy-900">
+            Professional Project Brief (17 Sections)
+          </h2>
           <p className="text-xs text-slate-500">
-            Edit any section inline, copy sections or the full brief, or export as PDF.
+            Edit any section inline, copy individual sections or the full brief, or export as PDF.
           </p>
         </div>
 
@@ -98,7 +100,7 @@ export function ProjectBriefTab({
       <div className="space-y-4">
         {BRIEF_SECTIONS.map(({ key, label }) => {
           const isEditing = editingKey === key;
-          const value = draft[key];
+          const value = isEditing ? (draft[key] ?? '') : (draft[key] || 'To be confirmed');
 
           return (
             <section

@@ -12,14 +12,27 @@ RequirementCategory = Literal[
     "deliverable",
     "feature",
     "functional",
+    "non_functional",
     "technical",
     "deadline",
     "budget",
     "constraint",
     "responsibility",
+    "security",
+    "integration",
+    "hosting",
+    "authentication",
+    "payment",
+    "shipping",
+    "product_attribute",
+    "inventory",
+    "user_role",
+    "maintenance",
+    "performance",
+    "accessibility",
 ]
 PriorityLevel = Literal["High", "Medium", "Low"]
-DeliverableStatus = Literal["confirmed", "awaiting_confirmation"]
+DeliverableStatus = Literal["confirmed", "awaiting_confirmation", "suggested"]
 
 
 class AnalyzeRequest(BaseModel):
@@ -43,6 +56,10 @@ class RequirementItem(BaseModel):
     description: str = Field(..., min_length=1)
     status: RequirementStatus
     evidence_quote: Optional[str] = None
+    status_reason: str = Field(
+        default="Classified based on explicit statements or omissions in the client request.",
+        min_length=1,
+    )
 
     @model_validator(mode="after")
     def validate_evidence_quote(self) -> "RequirementItem":
@@ -60,46 +77,63 @@ class RequirementItem(BaseModel):
 class VagueTermItem(BaseModel):
     term: str = Field(..., min_length=1)
     context_quote: str = Field(..., min_length=1)
-    clarification_reason: str = Field(..., min_length=1)
+    why_vague: str = Field(..., min_length=1)
+    clarification_needed: str = Field(..., min_length=1)
+    suggested_question: str = Field(..., min_length=1)
 
 
 class ScopeGapItem(BaseModel):
     title: str = Field(..., min_length=1)
     description: str = Field(..., min_length=1)
+    evidence_or_explanation: str = Field(..., min_length=1)
     impact: str = Field(..., min_length=1)
     priority: PriorityLevel
+    recommended_clarification: str = Field(..., min_length=1)
 
 
 class RiskItem(BaseModel):
     title: str = Field(..., min_length=1)
-    description: str = Field(..., min_length=1)
     category: str = Field(..., min_length=1)
+    description: str = Field(..., min_length=1)
+    likelihood: PriorityLevel
+    impact: PriorityLevel
     priority: PriorityLevel
+    mitigation_suggestion: str = Field(..., min_length=1)
 
 
 class ClientQuestionItem(BaseModel):
     id: str = Field(..., min_length=1)
     question: str = Field(..., min_length=1)
+    topic: str = Field(..., min_length=1)
     priority: PriorityLevel
-    related_to: str = Field(..., min_length=1)
-    rationale: str = Field(..., min_length=1)
+    why_it_matters: str = Field(..., min_length=1)
+    related_to: Optional[str] = None
 
 
 class ProjectBrief(BaseModel):
     project_overview: str = Field(..., min_length=1)
-    objectives: str = Field(..., min_length=1)
-    confirmed_deliverables: str = Field(..., min_length=1)
+    business_objectives: str = Field(..., min_length=1)
+    confirmed_requirements: str = Field(..., min_length=1)
     functional_requirements: str = Field(..., min_length=1)
+    non_functional_requirements: str = Field(..., min_length=1)
+    in_scope_items: str = Field(..., min_length=1)
+    out_of_scope_items: str = Field(..., min_length=1)
     technical_requirements: str = Field(..., min_length=1)
-    constraints: str = Field(..., min_length=1)
-    timeline: str = Field(..., min_length=1)
-    responsibilities: str = Field(..., min_length=1)
-    items_to_be_confirmed: str = Field(..., min_length=1)
+    project_constraints: str = Field(..., min_length=1)
+    timeline_and_milestones: str = Field(..., min_length=1)
+    deliverables: str = Field(..., min_length=1)
+    acceptance_criteria: str = Field(..., min_length=1)
+    assumptions: str = Field(..., min_length=1)
+    dependencies: str = Field(..., min_length=1)
+    client_responsibilities: str = Field(..., min_length=1)
+    items_awaiting_confirmation: str = Field(..., min_length=1)
+    risks_and_mitigation: str = Field(..., min_length=1)
 
 
 class DeliverableItem(BaseModel):
     id: str = Field(..., min_length=1)
     title: str = Field(..., min_length=1)
+    description: str = Field(default="Project deliverable item.", min_length=1)
     status: DeliverableStatus
     completed: bool = False
     evidence_quote: Optional[str] = None

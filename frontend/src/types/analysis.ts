@@ -5,13 +5,26 @@ export type RequirementCategory =
   | 'deliverable'
   | 'feature'
   | 'functional'
+  | 'non_functional'
   | 'technical'
   | 'deadline'
   | 'budget'
   | 'constraint'
-  | 'responsibility';
+  | 'responsibility'
+  | 'security'
+  | 'integration'
+  | 'hosting'
+  | 'authentication'
+  | 'payment'
+  | 'shipping'
+  | 'product_attribute'
+  | 'inventory'
+  | 'user_role'
+  | 'maintenance'
+  | 'performance'
+  | 'accessibility';
 export type PriorityLevel = 'High' | 'Medium' | 'Low';
-export type DeliverableStatus = 'confirmed' | 'awaiting_confirmation';
+export type DeliverableStatus = 'confirmed' | 'awaiting_confirmation' | 'suggested';
 
 export interface RequirementItem {
   id: string;
@@ -20,51 +33,69 @@ export interface RequirementItem {
   description: string;
   status: RequirementStatus;
   evidence_quote: string | null;
+  status_reason: string;
 }
 
 export interface VagueTermItem {
   term: string;
   context_quote: string;
-  clarification_reason: string;
+  why_vague: string;
+  clarification_needed: string;
+  suggested_question: string;
 }
 
 export interface ScopeGapItem {
   title: string;
   description: string;
+  evidence_or_explanation: string;
   impact: string;
   priority: PriorityLevel;
+  recommended_clarification: string;
 }
 
 export interface RiskItem {
   title: string;
-  description: string;
   category: string;
+  description: string;
+  likelihood: PriorityLevel;
+  impact: PriorityLevel;
   priority: PriorityLevel;
+  mitigation_suggestion: string;
 }
 
 export interface ClientQuestionItem {
   id: string;
   question: string;
+  topic: string;
   priority: PriorityLevel;
-  related_to: string;
-  rationale: string;
+  why_it_matters: string;
+  related_to: string | null;
 }
 
 export interface ProjectBrief {
   project_overview: string;
-  objectives: string;
-  confirmed_deliverables: string;
+  business_objectives: string;
+  confirmed_requirements: string;
   functional_requirements: string;
+  non_functional_requirements: string;
+  in_scope_items: string;
+  out_of_scope_items: string;
   technical_requirements: string;
-  constraints: string;
-  timeline: string;
-  responsibilities: string;
-  items_to_be_confirmed: string;
+  project_constraints: string;
+  timeline_and_milestones: string;
+  deliverables: string;
+  acceptance_criteria: string;
+  assumptions: string;
+  dependencies: string;
+  client_responsibilities: string;
+  items_awaiting_confirmation: string;
+  risks_and_mitigation: string;
 }
 
 export interface DeliverableItem {
   id: string;
   title: string;
+  description: string;
   status: DeliverableStatus;
   completed: boolean;
   evidence_quote?: string | null;
