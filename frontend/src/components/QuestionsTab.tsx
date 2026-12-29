@@ -1,0 +1,131 @@
+import { Check, Copy } from 'lucide-react';
+import { useState } from 'react';
+import type { ClientQuestionItem, PriorityLevel } from '../types/analysis';
+
+interface QuestionsTabProps {
+  questions: ClientQuestionItem[];
+  projectName: string;
+}
+
+const PRIORITIES: PriorityLevel[] = ['High', 'Medium', 'Low'];
+
+const PRIORITY_STYLES: Record<PriorityLevel, string> = {
+  High: 'border-rose-200 bg-rose-50 text-rose-800',
+  Medium: 'border-amber-200 bg-amber-50 text-amber-800',
+  Low: 'border-slate-200 bg-slate-100 text-slate-700',
+};
+
+export function QuestionsTab({ questions, projectName }: QuestionsTabProps) {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const handleCopy = async (key: string, text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
+
+  const formatAllQuestions = () => {
+    const lines: string[] = [`Client Discovery Questions — ${projectName}`, ''];
+    for (const priority of PRIORITIES) {
+      const group = questions.filter((q) => q.priority === priority);
+      if (group.length === 0) continue;
+      lines.push(`${priority} Priority:`);
+      group.forEach((q, idx) => {
+        lines.push(`${idx + 1}. ${q.question}`);
+      });
+      lines.push('');
+    }
+    return lines.join('\n').trim();
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div>
+          <h2 className="text-base font-semibold text-navy-900">
+            Prioritised Client Questions ({questions.length})
+          </h2>
+          <p className="text-xs text-slate-500">
+            Clear, client-friendly questions to resolve missing and unclear requirements.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleCopy('all', formatAllQuestions())}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+        >
+          {copiedKey === 'all' ? (
+            <>
+              <Check className="h-3.5 w-3.5" />
+              Copied Questions
+            </>
+          ) : (
+            <>
+              <Copy className="h-3.5 w-3.5" />
+              Copy Client Questions
+            </>
+          )}
+        </button>
+      </div>
+
+      {PRIORITIES.map((priority) => {
+        const group = questions.filter((q) => q.priority === priority);
+        if (group.length === 0) return null;
+
+        const groupText = group.map((q, idx) => `${idx + 1}. ${q.question}`).join('\n');
+
+        return (
+          <section
+            key={priority}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-semibold ${PRIORITY_STYLES[priority]}`}
+              >
+                {priority} Priority ({group.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => handleCopy(priority, groupText)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-blue-600"
+              >
+                {copiedKey === priority ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy {priority}
+                  </>
+                )}
+              </button>
+            </div>
+
+            <ol className="space-y-3">
+              {group.map((q, idx) => (
+                <li key={q.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
+                  <p className="text-sm font-medium text-navy-900">
+                    {idx + 1}. {q.question}
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span>
+                      <strong className="font-medium text-slate-700">Topic:</strong> {q.related_to}
+                    </span>
+                    <span>
+                      <strong className="font-medium text-slate-700">Why it matters:</strong>{' '}
+                      {q.rationale}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
